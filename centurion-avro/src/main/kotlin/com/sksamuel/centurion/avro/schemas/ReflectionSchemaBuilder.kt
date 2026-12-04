@@ -20,7 +20,7 @@ class ReflectionSchemaBuilder(
 
       require(kclass.isData) { "Can only be called on data classes: was $kclass" }
 
-      val builder = SchemaBuilder.record(kclass.java.name).namespace(kclass.java.packageName)
+      val builder = SchemaBuilder.record(avroFullName(kclass)).namespace(kclass.java.packageName)
       return kclass.memberProperties.fold(builder.fields()) { acc, op ->
          acc.name(op.name).type(schemaFor(op.returnType)).noDefault()
       }.endRecord()
@@ -50,7 +50,7 @@ class ReflectionSchemaBuilder(
          IntArray::class -> builder.array().items(Schema.create(Schema.Type.INT))
          Map::class -> builder.map().values(schemaFor(type.arguments[1].type!!))
          is KClass<*> if classifier.java.isEnum -> builder
-            .enumeration(classifier.java.name)
+            .enumeration(avroFullName(classifier))
             .namespace(classifier.java.packageName)
             .symbols(*classifier.java.enumConstants.map { (it as Enum<*>).name }
                .toTypedArray())
@@ -60,5 +60,20 @@ class ReflectionSchemaBuilder(
       }
 
       return if (type.isMarkedNullable) SchemaBuilder.unionOf().nullType().and().type(schema).endUnion() else schema
+   }
+
+   /**
+    * Returns the full Avro name to use for [kclass].
+    *
+    * For top level classes this is the same as the JVM class name, eg `com.foo.Bar`.
+    *
+    * The JVM binary name of a nested class uses `$` as a separator (eg `com.foo.Outer$Inner`),
+    * which is not a legal character in an Avro name, so the Kotlin qualified name is used
+    * instead (eg `com.foo.Outer.Inner`), resulting in name `Inner` in namespace `com.foo.Outer`.
+    *
+    * Local and anonymous classes have no qualified name, so `$` is replaced with `_`.
+    */
+   private fun avroFullName(kclass: KClass<*>): String {
+      return kclass.qualifiedName ?: kclass.java.name.replace('$', '_')
    }
 }
