@@ -96,7 +96,7 @@ fun interface Encoder<T> {
             LocalDateTime::class -> LocalDateTimeEncoder
             Instant::class -> InstantEncoder
             is KClass<*> if classifier.java.isEnum -> EnumEncoder()
-            is KClass<*> if classifier.isData -> ReflectionRecordEncoder(schema, classifier)
+            is KClass<*> if classifier.isData -> ReflectionRecordEncoder(nonNullSchema, classifier)
             else -> error("No Encoder available for type $type with schema ${schema.type} ($schema)")
          }
          return if (type.isMarkedNullable) NullEncoder(schema, encoder) else encoder
