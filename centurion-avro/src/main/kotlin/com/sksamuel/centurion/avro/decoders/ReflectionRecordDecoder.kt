@@ -3,8 +3,10 @@ package com.sksamuel.centurion.avro.decoders
 import com.sksamuel.centurion.avro.schemas.ReflectionSchemaBuilder
 import org.apache.avro.Schema
 import org.apache.avro.generic.GenericRecord
+import java.lang.reflect.Constructor
 import kotlin.reflect.KClass
 import kotlin.reflect.full.primaryConstructor
+import kotlin.reflect.jvm.javaConstructor
 
 /**
  * A [Decoder] that returns a Kotlin data class [T] for a given [org.apache.avro.generic.GenericRecord],
@@ -27,6 +29,17 @@ class ReflectionRecordDecoder<T : Any>(
    }
 
    private val constructor = kclass.primaryConstructor ?: error("No primary constructor for type $kclass")
+
+   /**
+    * The JVM constructor backing the primary constructor, used to instantiate [T] without the
+    * per-call overhead of [kotlin.reflect.KFunction.call] (argument validation, spread copies and
+    * kotlin-reflect's caller dispatch). Null when the Java constructor does not map one-to-one onto
+    * the Kotlin parameters (eg value class parameters, whose JVM constructor is synthetic), in which
+    * case we fall back to [kotlin.reflect.KFunction.call].
+    */
+   private val javaConstructor: Constructor<T>? = constructor.javaConstructor
+      ?.takeIf { it.parameterCount == constructor.parameters.size && !it.isSynthetic }
+      ?.also { it.isAccessible = true }
 
    companion object {
 
@@ -68,7 +81,8 @@ class ReflectionRecordDecoder<T : Any>(
          args[i] = decoding.decoder.decode(decoding.schema, record.get(decoding.pos))
          i++
       }
-      return constructor.call(*args)
+      val javaConstructor = this.javaConstructor
+      return if (javaConstructor == null) constructor.call(*args) else javaConstructor.newInstance(*args)
    }
 
    private fun buildDecodings(schema: Schema): Array<Decoding> {

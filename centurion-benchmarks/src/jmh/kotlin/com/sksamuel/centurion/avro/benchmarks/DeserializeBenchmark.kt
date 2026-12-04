@@ -47,10 +47,22 @@ open class DeserializeBenchmark {
    private val reuse = df.binaryDecoder(emptyArray<Byte>().toByteArray(), null)
    private val reader = GenericDatumReader<GenericRecord>(schema)
 
+   private lateinit var record: GenericRecord
+
    @Setup
    fun setup() {
       GenericData.get().setFastReaderEnabled(true)
       GenericData.setStringType(schema, GenericData.StringType.String)
+      record = reader.read(null, DecoderFactory.get().binaryDecoder(avro, null))
+   }
+
+   /**
+    * Measures only the [ReflectionRecordDecoder] step, GenericRecord -> data class,
+    * excluding Avro's binary parsing.
+    */
+   @Benchmark
+   fun decodeRecordReflection(blackhole: Blackhole) {
+      blackhole.consume(decoder.decode(schema, record))
    }
 
    @Benchmark
