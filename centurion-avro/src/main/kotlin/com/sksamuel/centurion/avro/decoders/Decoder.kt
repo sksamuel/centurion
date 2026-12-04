@@ -52,8 +52,9 @@ fun interface Decoder<T> {
                when {
                   firstArgType == typeOf<Long>() -> PassthroughListDecoder
                   firstArgType == typeOf<Int>() -> PassthroughListDecoder
-                  firstArgType == typeOf<Short>() -> PassthroughListDecoder
-                  firstArgType == typeOf<Byte>() -> PassthroughListDecoder
+                  // shorts and bytes are stored as avro INTs so must be narrowed element by element
+                  firstArgType == typeOf<Short>() -> ListDecoder(ShortDecoder)
+                  firstArgType == typeOf<Byte>() -> ListDecoder(ByteDecoder)
                   firstArgType == typeOf<Boolean>() -> PassthroughListDecoder
                   firstArgType == typeOf<Double>() -> PassthroughListDecoder
                   firstArgType == typeOf<Float>() -> PassthroughListDecoder
@@ -68,8 +69,9 @@ fun interface Decoder<T> {
                when {
                   firstArgType == typeOf<Long>() -> PassthroughSetDecoder
                   firstArgType == typeOf<Int>() -> PassthroughSetDecoder
-                  firstArgType == typeOf<Short>() -> PassthroughSetDecoder
-                  firstArgType == typeOf<Byte>() -> PassthroughSetDecoder
+                  // shorts and bytes are stored as avro INTs so must be narrowed element by element
+                  firstArgType == typeOf<Short>() -> SetDecoder(ShortDecoder)
+                  firstArgType == typeOf<Byte>() -> SetDecoder(ByteDecoder)
                   firstArgType == typeOf<Boolean>() -> PassthroughSetDecoder
                   firstArgType == typeOf<Double>() -> PassthroughSetDecoder
                   firstArgType == typeOf<Float>() -> PassthroughSetDecoder

@@ -2,16 +2,21 @@ package com.sksamuel.centurion.avro.encoders
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.apache.avro.Schema
 
 class PrimitiveEncodersTest : FunSpec({
 
-   test("ByteEncoder returns the input Byte") {
-      ByteEncoder.encode(Schema.create(Schema.Type.INT), 7.toByte()) shouldBe 7.toByte()
+   test("ByteEncoder widens the input Byte to an Int") {
+      val encoded = ByteEncoder.encode(Schema.create(Schema.Type.INT), 7.toByte())
+      encoded.shouldBeInstanceOf<Int>()
+      encoded shouldBe 7
    }
 
-   test("ShortEncoder returns the input Short") {
-      ShortEncoder.encode(Schema.create(Schema.Type.INT), 3.toShort()) shouldBe 3.toShort()
+   test("ShortEncoder widens the input Short to an Int") {
+      val encoded = ShortEncoder.encode(Schema.create(Schema.Type.INT), 3.toShort())
+      encoded.shouldBeInstanceOf<Int>()
+      encoded shouldBe 3
    }
 
    test("IntEncoder returns the input Int") {

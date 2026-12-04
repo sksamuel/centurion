@@ -12,9 +12,9 @@ class PrimitiveDecodersTest : FunSpec({
       ByteDecoder.decode(Schema.create(Schema.Type.INT), 7.toByte()) shouldBe 7.toByte()
    }
 
-   test("ByteDecoder rejects Int with a useful message") {
+   test("ByteDecoder rejects an out of range Int with a useful message") {
       val ex = shouldThrow<IllegalStateException> {
-         ByteDecoder.decode(Schema.create(Schema.Type.INT), 1)
+         ByteDecoder.decode(Schema.create(Schema.Type.INT), 1000)
       }
       ex.message!! shouldContain "ByteDecoder"
    }
