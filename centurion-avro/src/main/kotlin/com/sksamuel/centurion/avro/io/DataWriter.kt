@@ -15,6 +15,8 @@ import java.io.OutputStream
  * If you do not want to include the schema, see [BinaryWriter].
  *
  * Call [close] when all records have been written to ensure data is flushed to the underlying stream.
+ *
+ * @param codecFactory the compression codec to use, or null to write uncompressed data.
  */
 class DataWriter<T>(
   private val schema: Schema,
@@ -25,7 +27,7 @@ class DataWriter<T>(
 
   private val datum = GenericDatumWriter<GenericRecord>(schema)
   private val writer = DataFileWriter(datum)
-     .setCodec(codecFactory)
+     .apply { if (codecFactory != null) setCodec(codecFactory) }
      .create(schema, output)
 
   fun write(obj: T) {
