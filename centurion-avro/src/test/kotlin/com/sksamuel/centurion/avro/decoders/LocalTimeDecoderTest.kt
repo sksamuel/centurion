@@ -23,10 +23,18 @@ class LocalTimeDecoderTest : FunSpec({
       LocalTimeDecoder.decode(schema, LocalTimeEncoder.encode(schema, input)) shouldBe input
    }
 
-   test("longs as millis") {
+   test("ints as millis") {
       val schema = Schema.create(Schema.Type.INT)
       val input = LocalTime.of(2, 3, 4)
       LocalTimeDecoder.decode(schema, LocalTimeEncoder.encode(schema, input)) shouldBe input
+      LocalTimeDecoder.decode(schema, 7384000) shouldBe input
+   }
+
+   test("longs as millis") {
+      val schema = Schema.create(Schema.Type.LONG)
+      val input = LocalTime.of(2, 3, 4)
+      LocalTimeDecoder.decode(schema, LocalTimeEncoder.encode(schema, input)) shouldBe input
+      LocalTimeDecoder.decode(schema, 7384000L) shouldBe input
    }
 
 })

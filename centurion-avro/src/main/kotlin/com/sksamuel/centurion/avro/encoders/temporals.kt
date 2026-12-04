@@ -45,6 +45,10 @@ object LocalDateTimeEncoder : Encoder<LocalDateTime> {
    }
 }
 
+/**
+ * An [Encoder] for [LocalTime] which supports [TimeMillis], [TimeMicros], and plain INT or LONG
+ * schemas, which are encoded as millis-of-day.
+ */
 object LocalTimeEncoder : Encoder<LocalTime> {
    override fun encode(schema: Schema, value: LocalTime): Any? {
       val logicalType = schema.logicalType
@@ -56,9 +60,12 @@ object LocalTimeEncoder : Encoder<LocalTime> {
             TIME_MICROS_CONVERSION.toLong(value, schema, logicalType)
 
          schema.type == Schema.Type.INT ->
+            TimeUnit.NANOSECONDS.toMillis(value.toNanoOfDay()).toInt()
+
+         schema.type == Schema.Type.LONG ->
             TimeUnit.NANOSECONDS.toMillis(value.toNanoOfDay())
 
-         else -> error("Unsupported schema for LocalDateTime: $schema")
+         else -> error("Unsupported schema for LocalTime: $schema")
       }
    }
 }
@@ -77,7 +84,7 @@ object InstantEncoder : Encoder<Instant> {
             TIMESTAMP_MICROS_CONVERSION.toLong(value, schema, logicalType)
 
          schema.type == Schema.Type.LONG -> value.toEpochMilli()
-         else -> error("Unsupported schema for LocalDateTime: $schema")
+         else -> error("Unsupported schema for Instant: $schema")
       }
    }
 }
