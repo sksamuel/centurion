@@ -2,20 +2,34 @@ package com.sksamuel.centurion.avro.decoders
 
 import org.apache.avro.Schema
 
+/**
+ * A [Decoder] for [Byte]s. Avro has no byte type, so bytes are written as INTs and
+ * read back as [Int]s, which are narrowed here if they are in range.
+ */
 object ByteDecoder : Decoder<Byte> {
    override fun decode(schema: Schema, value: Any?): Byte {
       return when (value) {
          is Byte -> value
+         is Int -> if (value in Byte.MIN_VALUE..Byte.MAX_VALUE) value.toByte() else outOfRange(value)
+         is Short -> if (value in Byte.MIN_VALUE..Byte.MAX_VALUE) value.toByte() else outOfRange(value)
          else -> error("ByteDecoder cannot decode ${value?.javaClass?.name}: $value")
       }
    }
+
+   private fun outOfRange(value: Any): Nothing = error("ByteDecoder cannot decode $value: out of range for Byte")
 }
 
+/**
+ * A [Decoder] for [Short]s. Avro has no short type, so shorts are written as INTs and
+ * read back as [Int]s, which are narrowed here if they are in range.
+ */
 object ShortDecoder : Decoder<Short> {
    override fun decode(schema: Schema, value: Any?): Short {
       return when (value) {
          is Short -> value
          is Byte -> value.toShort()
+         is Int -> if (value in Short.MIN_VALUE..Short.MAX_VALUE) value.toShort()
+         else error("ShortDecoder cannot decode $value: out of range for Short")
          else -> error("ShortDecoder cannot decode ${value?.javaClass?.name}: $value")
       }
    }
