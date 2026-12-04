@@ -9,6 +9,11 @@ import java.nio.ByteBuffer
  *
  * Note: Compression is not super effective on objects with low repeatabilty of strings.
  *
+ * Avro [Codec] instances are stateful (eg they reuse a Deflater and output buffer between calls) and
+ * are not thread-safe, so calls to the codec are serialized on the codec instance. The wrapped
+ * [serde] is invoked outside the lock. Instances of this class are therefore thread-safe provided
+ * the delegate [serde] is thread-safe.
+ *
  * @param codec the Avro [Codec] to use for compression.
  * @param serde the delegate [Serde].
  */
@@ -19,16 +24,23 @@ class CompressingSerde<T : Any>(
 
    override fun serialize(obj: T): ByteArray {
       val bytes = serde.serialize(obj)
-      val compressed = codec.compress(ByteBuffer.wrap(bytes))
-      val b = ByteArray(compressed.remaining())
-      compressed.get(b)
-      return b
+      // the returned buffer may be backed by the codec's internal (reused) buffer,
+      // so it must be copied out before the lock is released
+      return synchronized(codec) {
+         val compressed = codec.compress(ByteBuffer.wrap(bytes))
+         val b = ByteArray(compressed.remaining())
+         compressed.get(b)
+         b
+      }
    }
 
    override fun deserialize(bytes: ByteArray): T {
-      val decompressed = codec.decompress(ByteBuffer.wrap(bytes))
-      val b = ByteArray(decompressed.remaining())
-      decompressed.get(b)
+      val b = synchronized(codec) {
+         val decompressed = codec.decompress(ByteBuffer.wrap(bytes))
+         val b = ByteArray(decompressed.remaining())
+         decompressed.get(b)
+         b
+      }
       return serde.deserialize(b)
    }
 }
