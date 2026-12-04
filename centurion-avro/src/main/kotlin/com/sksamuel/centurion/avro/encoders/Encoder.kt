@@ -9,6 +9,7 @@ import java.nio.ByteBuffer
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.util.UUID
 import kotlin.reflect.KClass
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
@@ -97,6 +98,7 @@ fun interface Encoder<T> {
             LocalTime::class -> LocalTimeEncoder
             LocalDateTime::class -> LocalDateTimeEncoder
             Instant::class -> InstantEncoder
+            UUID::class if nonNullSchema.type == Schema.Type.STRING -> JavaStringUUIDEncoder
             is KClass<*> if classifier.java.isEnum -> EnumEncoder()
             is KClass<*> if classifier.isData -> ReflectionRecordEncoder(schema, classifier)
             else -> error("No Encoder available for type $type with schema ${schema.type} ($schema)")
