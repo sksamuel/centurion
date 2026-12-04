@@ -42,6 +42,8 @@ fun interface Decoder<T> {
             Long::class -> LongDecoder
             Byte::class -> ByteDecoder
             Short::class -> ShortDecoder
+            BigDecimal::class if nonNullSchema.type == Schema.Type.BYTES -> BigDecimalBytesDecoder
+            BigDecimal::class if nonNullSchema.type == Schema.Type.FIXED -> BigDecimalFixedDecoder
             BigDecimal::class -> BigDecimalStringDecoder
             BigInteger::class if nonNullSchema.type == Schema.Type.BYTES -> BigIntegerBytesDecoder
             BigInteger::class -> BigIntegerStringDecoder

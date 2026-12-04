@@ -53,6 +53,8 @@ fun interface Encoder<T> {
             Long::class -> LongEncoder
             Short::class -> ShortEncoder
             Byte::class -> ByteEncoder
+            BigDecimal::class if nonNullSchema.type == Schema.Type.BYTES -> BigDecimalBytesEncoder
+            BigDecimal::class if nonNullSchema.type == Schema.Type.FIXED -> BigDecimalFixedEncoder
             BigDecimal::class -> BigDecimalStringEncoder
             BigInteger::class if nonNullSchema.type == Schema.Type.BYTES -> BigIntegerBytesEncoder
             BigInteger::class -> BigIntegerStringEncoder
