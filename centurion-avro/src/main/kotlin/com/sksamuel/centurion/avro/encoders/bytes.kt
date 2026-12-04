@@ -4,13 +4,20 @@ import org.apache.avro.Schema
 import org.apache.avro.generic.GenericData
 import java.nio.ByteBuffer
 
+/**
+ * An [Encoder] for [ByteBuffer]s.
+ *
+ * For BYTES schemas, the remaining bytes of the input are copied into a new [ByteBuffer], which is the
+ * type Avro's `GenericDatumWriter` requires for BYTES. The input buffer's position is not modified.
+ * For FIXED schemas, delegates to [FixedByteBufferEncoder].
+ */
 object ByteBufferEncoder : Encoder<ByteBuffer> {
    override fun encode(schema: Schema, value: ByteBuffer): Any? {
       return when (schema.type) {
          Schema.Type.BYTES -> {
             val bytes = ByteArray(value.remaining())
             value.duplicate().get(bytes)
-            bytes
+            ByteBuffer.wrap(bytes)
          }
          Schema.Type.FIXED -> FixedByteBufferEncoder.encode(schema, value)
          else -> error("ByteBufferEncoder doesn't support schema type ${schema.type}")
@@ -31,10 +38,16 @@ object FixedByteBufferEncoder : Encoder<ByteBuffer> {
    }
 }
 
+/**
+ * An [Encoder] for [ByteArray]s.
+ *
+ * For BYTES schemas, the array is wrapped in a [ByteBuffer], which is the type Avro's
+ * `GenericDatumWriter` requires for BYTES. For FIXED schemas, delegates to [FixedByteArrayEncoder].
+ */
 object ByteArrayEncoder : Encoder<ByteArray> {
    override fun encode(schema: Schema, value: ByteArray): Any? {
       return when (schema.type) {
-         Schema.Type.BYTES -> value
+         Schema.Type.BYTES -> ByteBuffer.wrap(value)
          Schema.Type.FIXED -> FixedByteArrayEncoder.encode(schema, value)
          else -> error("ByteArrayEncoder doesn't support schema type ${schema.type}")
       }

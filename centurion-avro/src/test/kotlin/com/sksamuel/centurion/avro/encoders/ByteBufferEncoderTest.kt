@@ -15,14 +15,14 @@ class ByteBufferEncoderTest : FunSpec({
    test("BYTES: encode a freshly-wrapped ByteBuffer") {
       val schema = Schema.create(Schema.Type.BYTES)
       val buffer = ByteBuffer.wrap(byteArrayOf(1, 2, 3, 4))
-      ByteBufferEncoder.encode(schema, buffer) shouldBe byteArrayOf(1, 2, 3, 4)
+      ByteBufferEncoder.encode(schema, buffer) shouldBe ByteBuffer.wrap(byteArrayOf(1, 2, 3, 4))
    }
 
    test("BYTES: honour a positioned ByteBuffer (no leakage of bytes before position)") {
       val schema = Schema.create(Schema.Type.BYTES)
       val buffer = ByteBuffer.wrap(byteArrayOf(1, 2, 3, 4, 5))
       buffer.position(2)
-      ByteBufferEncoder.encode(schema, buffer) shouldBe byteArrayOf(3, 4, 5)
+      ByteBufferEncoder.encode(schema, buffer) shouldBe ByteBuffer.wrap(byteArrayOf(3, 4, 5))
    }
 
    test("BYTES: honour a positioned-and-limited ByteBuffer") {
@@ -30,7 +30,7 @@ class ByteBufferEncoderTest : FunSpec({
       val buffer = ByteBuffer.wrap(byteArrayOf(1, 2, 3, 4, 5))
       buffer.position(1)
       buffer.limit(4)
-      ByteBufferEncoder.encode(schema, buffer) shouldBe byteArrayOf(2, 3, 4)
+      ByteBufferEncoder.encode(schema, buffer) shouldBe ByteBuffer.wrap(byteArrayOf(2, 3, 4))
    }
 
    test("BYTES: honour a sliced ByteBuffer (non-zero arrayOffset)") {
@@ -38,7 +38,15 @@ class ByteBufferEncoderTest : FunSpec({
       val backing = ByteBuffer.wrap(byteArrayOf(1, 2, 3, 4, 5))
       backing.position(2)
       val sliced = backing.slice()
-      ByteBufferEncoder.encode(schema, sliced) shouldBe byteArrayOf(3, 4, 5)
+      ByteBufferEncoder.encode(schema, sliced) shouldBe ByteBuffer.wrap(byteArrayOf(3, 4, 5))
+   }
+
+   test("BYTES: returns a copy that is not affected by later writes to the source") {
+      val schema = Schema.create(Schema.Type.BYTES)
+      val source = byteArrayOf(1, 2, 3)
+      val encoded = ByteBufferEncoder.encode(schema, ByteBuffer.wrap(source)) as ByteBuffer
+      source[0] = 99
+      encoded shouldBe ByteBuffer.wrap(byteArrayOf(1, 2, 3))
    }
 
    test("BYTES: encoder must not mutate the source buffer's position") {
