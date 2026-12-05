@@ -87,7 +87,7 @@ fun interface Decoder<T> {
             Instant::class -> InstantDecoder
             UUID::class -> UUIDDecoder
             is KClass<*> if classifier.java.isEnum -> EnumDecoder(classifier as KClass<out Enum<*>>)
-            is KClass<*> if classifier.isData -> ReflectionRecordDecoder(schema, classifier)
+            is KClass<*> if classifier.isData -> ReflectionRecordDecoder(nonNullSchema, classifier)
             else -> error("No Decoder available for type $type with schema ${schema.type} ($schema)")
          }
          return if (type.isMarkedNullable) NullDecoder(schema, decoder) else decoder
