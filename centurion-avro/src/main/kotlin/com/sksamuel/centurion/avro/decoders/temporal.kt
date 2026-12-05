@@ -47,7 +47,8 @@ object InstantDecoder : Decoder<Instant> {
 }
 
 /**
- * [Decoder] for [LocalTime] which supports [TimeMillis], [TimeMicros] and Longs.
+ * [Decoder] for [LocalTime] which supports [TimeMillis], [TimeMicros], and plain Ints or Longs
+ * which are interpreted as millis-of-day.
  */
 object LocalTimeDecoder : Decoder<LocalTime> {
    override fun decode(schema: Schema, value: Any?): LocalTime {
@@ -63,6 +64,7 @@ object LocalTimeDecoder : Decoder<LocalTime> {
          is Int -> {
             when (val logicalType = schema.logicalType) {
                is TimeMillis -> TIME_MILLIS_CONVERSION.fromInt(value, schema, logicalType)
+               null -> LocalTime.ofNanoOfDay(TimeUnit.MILLISECONDS.toNanos(value.toLong()))
                else -> error("Unsupported schema for LocalTime: $schema")
             }
          }
